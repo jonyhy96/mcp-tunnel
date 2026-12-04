@@ -1,0 +1,22 @@
+services:
+  gateway:
+    build: .
+    image: mcp-tunnel-gateway:latest
+    container_name: mcp-tunnel-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      MCP_TUNNEL_LISTEN: ":8080"
+      MCP_TUNNEL_DATA_DIR: "/data"
+      MCP_TUNNEL_PUBLIC_URL: "https://mcp.example.com"
+      MCP_TUNNEL_AUTH_MODE: "token" # Switch to "oauth" for strict OAuth 2.1 mode
+      MCP_TUNNEL_API_TOKEN: "replace-with-strong-random-token"
+      MCP_TUNNEL_IDP: "local"       # Supports: local | oidc | github
+      MCP_TUNNEL_ADMIN_USER: "admin"
+      MCP_TUNNEL_ADMIN_PASSWORD: "replace-with-strong-admin-password"
+    volumes:
+      - mcp_tunnel_data:/data
+
+volumes:
+  mcp_tunnel_data:

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCP Tunnel — Admin Console</title>
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--danger:#ef4444;--ok:#22c55e;--warn:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--border);background:var(--panel)}
+header h1{margin:0;font-size:18px;font-weight:700}
+nav a{color:var(--accent);text-decoration:none;margin-left:16px;font-size:14px}
+main{max-width:1240px;margin:24px auto;padding:0 16px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:18px}
+.card h2{margin:0 0 12px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input,textarea{background:#0b1220;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:13px;font-family:ui-monospace,SFMono-Regular,monospace}
+textarea{width:100%;min-height:220px}
+button{background:var(--accent);color:#062030;border:none;border-radius:6px;padding:7px 13px;font-weight:600;cursor:pointer;font-size:13px}
+button.danger{background:var(--danger);color:#fff}
+button.secondary{background:#334155;color:var(--text)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted)}
+.badge{display:inline-block;padding:2px 7px;border-radius:99px;font-size:11px;border:1px solid var(--border)}
+.ok{color:var(--ok);border-color:var(--ok)}
+.warn{color:var(--warn);border-color:var(--warn)}
+.err{color:#fca5a5;font-size:13px}
+.muted{color:var(--muted);font-size:13px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>MCP Tunnel Admin Console</h1>
+  <nav>
+    <a href="/portal">Portal</a>
+    <a href="/admin">Admin</a>
+    <button id="btn-refresh" class="secondary" style="margin-left:14px">Refresh</button>
+  </nav>
+</header>
+<main>
+  <div id="auth-err" class="card err hidden"></div>
+
+  <div id="admin-app" class="hidden">
+    <section class="card">
+      <h2>Online Agents &amp; Skills</h2>
+      <div id="agents-box" class="muted">Loading...</div>
+    </section>
+
+    <section class="card">
+      <h2>Host Async Bash Jobs &amp; MCP Tasks</h2>
+      <h3 style="font-size:14px;color:var(--muted);margin:8px 0">MCP Tasks</h3>
+      <div id="tasks-box"></div>
+      <h3 style="font-size:14px;color:var(--muted);margin:14px 0 8px">Host Async Bash Jobs</h3>
+      <div id="jobs-box"></div>
+    </section>
+
+    <section class="card">
+      <h2>Global Policy Editor (Live Hot-Reload)</h2>
+      <textarea id="policy-editor"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="btn-save-policy">Save &amp; Apply Policy</button>
+        <span id="policy-status" class="muted"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Tool &amp; Skill Audit / W3C Trace Log</h2>
+      <form id="audit-filter" class="row">
+        <input id="f-trace" placeholder="Trace ID">
+        <input id="f-tool" placeholder="Tool / Skill">
+        <input id="f-status" placeholder="Status (ok/denied/error/mrtr_required)">
+        <button type="submit" class="secondary">Filter</button>
+      </form>
+      <div id="audit-box"></div>
+    </section>
+  </div>
+</main>
+<script>
+(function(){
+  "use strict";
+  const CSRF_HDR = {"X-MCP-Tunnel-CSRF": "1", "Content-Type": "application/json"};
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  async function api(method, path, body){
+    const opts = {method, credentials: "same-origin", headers: method === "GET" ? {} : CSRF_HDR};
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    const res = await fetch(path, opts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    return data;
+  }
+
+  async function loadAll(){
+    const errBox = document.getElementById("auth-err");
+    try {
+      const ov = await api("GET", "/api/admin/overview");
+      errBox.classList.add("hidden");
+      document.getElementById("admin-app").classList.remove("hidden");
+      renderAgents(ov.agents || []);
+      renderTasks(ov.tasks || []);
+      document.getElementById("policy-editor").value = JSON.stringify(ov.policy || {}, null, 2);
+      renderAudit(ov.audit || []);
+      const jobs = await api("GET", "/api/admin/jobs").catch(() => ({jobs:[]}));
+      renderJobs(jobs.jobs || []);
+    } catch (err) {
+      errBox.textContent = "Admin access required (" + err.message + "). Please sign in with an admin account at /portal.";
+      errBox.classList.remove("hidden");
+      document.getElementById("admin-app").classList.add("hidden");
+    }
+  }
+
+  function renderAgents(list){
+    const el = document.getElementById("agents-box");
+    if (!list.length){ el.textContent = "No online agents."; return; }
+    let h = "<table><thead><tr><th>Agent ID</th><th>AK (masked)</th><th>Owner</th><th>OS/Arch</th><th>Groups</th><th>Skills</th></tr></thead><tbody>";
+    for (const a of list){
+      h += "<tr><td>"+esc(a.agent_id)+"</td><td><code>"+esc(a.agent_ak_redacted)+"</code></td><td>"+esc(a.owner_sub||"-")+"</td><td>"+esc(a.os+"/"+a.arch)+"</td><td>"+esc((a.groups||[]).join(", ")||"-")+"</td><td>"+esc((a.skills||[]).join(", ")||"-")+"</td></tr>";
+    }
+    el.innerHTML = h + "</tbody></table>";
+  }
+
+  function renderTasks(list){
+    const el = document.getElementById("tasks-box");
+    if (!list.length){ el.innerHTML = "<span class='muted'>No MCP tasks.</span>"; return; }
+    let h = "<table><thead><tr><th>Task ID</th><th>Owner</th><th>Tool</th><th>Status</th><th>Trace</th><th>Action</th></tr></thead><tbody>";
+    for (const t of list){
+      const canCancel = t.status === "working";
+      h += "<tr><td><code>"+esc(t.taskId)+"</code></td><td>"+esc(t.ownerSub)+"</td><td>"+esc(t.tool)+"</td><td><span class='badge'>"+esc(t.status)+"</span></td><td><code>"+esc(t.traceId||"-")+"</code></td><td>"+(canCancel ? "<button class='danger' data-action='cancel-task' data-id='"+esc(t.taskId)+"'>Cancel</button>" : "-")+"</td></tr>";
+    }
+    el.innerHTML = h + "</tbody></table>";
+  }
+
+  function renderJobs(list){
+    const el = document.getElementById("jobs-box");
+    if (!list.length){ el.innerHTML = "<span class='muted'>No host async bash jobs.</span>"; return; }
+    let h = "<table><thead><tr><th>Job ID</th><th>Agent</th><th>Command</th><th>Status</th><th>PID</th><th>Action</th></tr></thead><tbody>";
+    for (const j of list){
+      const active = j.status === "running" || j.status === "orphaned_running";
+      h += "<tr><td><code>"+esc(j.job_id)+"</code></td><td>"+esc(j.agent_id)+"</td><td><code>"+esc(j.command)+"</code></td><td><span class='badge'>"+esc(j.status)+"</span></td><td>"+esc(j.pid)+"</td><td>"+(active ? "<button class='danger' data-action='cancel-job' data-ak='"+esc(j.agent_ak)+"' data-id='"+esc(j.job_id)+"'>SIGKILL</button>" : "-")+"</td></tr>";
+    }
+    el.innerHTML = h + "</tbody></table>";
+  }
+
+  function renderAudit(list){
+    const el = document.getElementById("audit-box");
+    if (!list.length){ el.innerHTML = "<span class='muted'>No audit records.</span>"; return; }
+    let h = "<table><thead><tr><th>Time</th><th>Trace ID</th><th>Caller</th><th>Method/Tool</th><th>Agent</th><th>Status</th><th>ms</th></tr></thead><tbody>";
+    for (const e of list){
+      h += "<tr><td>"+esc(e.timestamp)+"</td><td><code>"+esc(e.trace_id||"-")+"</code></td><td>"+esc(e.caller_sub||"-")+"</td><td>"+esc(e.method + (e.tool ? " / "+e.tool : ""))+"</td><td>"+esc(e.agent_id||"-")+"</td><td><span class='badge'>"+esc(e.status)+"</span></td><td>"+esc(e.duration_ms)+"</td></tr>";
+    }
+    el.innerHTML = h + "</tbody></table>";
+  }
+
+  document.getElementById("btn-refresh").addEventListener("click", loadAll);
+
+  document.getElementById("btn-save-policy").addEventListener("click", async () => {
+    const st = document.getElementById("policy-status");
+    try {
+      const parsed = JSON.parse(document.getElementById("policy-editor").value);
+      await api("PUT", "/api/admin/policy", parsed);
+      st.textContent = "Policy applied successfully.";
+    } catch (err) {
+      st.textContent = "Error: " + err.message;
+    }
+  });
+
+  document.getElementById("audit-filter").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = new URLSearchParams({
+      trace_id: document.getElementById("f-trace").value.trim(),
+      tool: document.getElementById("f-tool").value.trim(),
+      status: document.getElementById("f-status").value.trim()
+    });
+    const res = await api("GET", "/api/admin/audit?" + q.toString()).catch(() => ({entries:[]}));
+    renderAudit(res.entries || []);
+  });
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    try {
+      if (btn.dataset.action === "cancel-task") {
+        await api("POST", "/api/admin/tasks/cancel", {taskId: btn.dataset.id});
+        await loadAll();
+      } else if (btn.dataset.action === "cancel-job") {
+        await api("POST", "/api/admin/jobs/cancel", {agent_ak: btn.dataset.ak, job_id: btn.dataset.id});
+        await loadAll();
+      }
+    } catch (err) { alert(err.message); }
+  });
+
+  loadAll();
+})();
+</script>
+</body>
+</html>

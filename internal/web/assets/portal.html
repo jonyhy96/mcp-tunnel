@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCP Tunnel — Self-Service Portal</title>
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--danger:#ef4444;--ok:#22c55e}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--border);background:var(--panel)}
+header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.3px}
+nav a{color:var(--accent);text-decoration:none;margin-left:16px;font-size:14px}
+main{max-width:1100px;margin:24px auto;padding:0 16px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:18px}
+.card h2{margin:0 0 12px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input,select{background:#0b1220;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:14px}
+button{background:var(--accent);color:#062030;border:none;border-radius:6px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:13px}
+button.danger{background:var(--danger);color:#fff}
+button.secondary{background:#334155;color:var(--text)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:600}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:#0b1220;border:1px solid var(--border)}
+.ok{color:var(--ok);border-color:var(--ok)}
+.secret-box{background:#0b1220;border:1px solid var(--ok);padding:12px;border-radius:8px;margin-top:10px;font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px;word-break:break-all}
+.err{color:#fca5a5;margin:8px 0;font-size:13px}
+.hidden{display:none}
+.muted{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>MCP Tunnel Portal</h1>
+  <div>
+    <span id="user-badge" class="muted"></span>
+    <nav style="display:inline">
+      <a href="/portal">Portal</a>
+      <a href="/admin" id="admin-link" class="hidden">Admin</a>
+      <button id="btn-logout" class="secondary hidden" style="margin-left:12px">Sign Out</button>
+    </nav>
+  </div>
+</header>
+<main>
+  <section id="login-view" class="card" style="max-width:420px;margin:48px auto">
+    <h2>Sign in to MCP Tunnel</h2>
+    <div id="sso-box" class="hidden" style="margin:14px 0">
+      <p class="muted">Sign in using your configured single sign-on provider:</p>
+      <a id="sso-link" href="/api/auth/sso" style="display:block;text-align:center;background:var(--accent);color:#062030;padding:10px 16px;border-radius:6px;font-weight:700;text-decoration:none">Sign in with SSO</a>
+    </div>
+    <div id="local-login-box">
+      <p class="muted">Use your local account credentials or a one-time login code.</p>
+      <form id="login-form">
+        <div class="row"><input id="login-user" placeholder="Username" required style="width:100%"></div>
+        <div class="row"><input id="login-pass" type="password" placeholder="Password or one-time code" required style="width:100%"></div>
+        <button type="submit" style="width:100%">Sign In</button>
+      </form>
+    </div>
+    <div id="login-err" class="err"></div>
+  </section>
+
+  <div id="app-view" class="hidden">
+    <section class="card">
+      <h2>My Connected Agents</h2>
+      <div id="agents-container" class="muted">Loading...</div>
+    </section>
+
+    <section class="card">
+      <h2>One-Click Host Agent Install</h2>
+      <p class="muted">Generates a single-use install code valid for 30 minutes and binds the new host agent to your account.</p>
+      <form id="install-form" class="row">
+        <input id="install-agent-id" placeholder="Agent ID (e.g. my-laptop)" required>
+        <button type="submit">Generate Install Command</button>
+      </form>
+      <div id="install-output" class="secret-box hidden"></div>
+    </section>
+
+    <section class="card">
+      <h2>API &amp; Agent Owner Tokens</h2>
+      <p class="muted">Tokens are stored exclusively as SHA-256 hashes. Plaintext is shown once at creation.</p>
+      <form id="token-form" class="row">
+        <input id="tok-label" placeholder="Label (e.g. cursor-mac)" required>
+        <select id="tok-kind">
+          <option value="mcp">Personal MCP Bearer Token</option>
+          <option value="agent_owner">Agent Owner Token</option>
+        </select>
+        <button type="submit">Issue Token</button>
+      </form>
+      <div id="token-created" class="secret-box hidden"></div>
+      <div id="tokens-container" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card">
+      <h2>Share Sub-MCP Tool Groups</h2>
+      <p class="muted">Grant another account access to specific sub-MCP tool groups on one of your agents without exposing host shell/file tools.</p>
+      <form id="share-form" class="row">
+        <input id="share-ak" placeholder="Agent AK" required>
+        <input id="share-target" placeholder="Target Subject (e.g. local:bob)" required>
+        <input id="share-groups" placeholder="Groups (comma-separated, e.g. github,postgres)" required style="min-width:260px">
+        <button type="submit">Grant Share</button>
+      </form>
+      <div id="shares-container" style="margin-top:12px"></div>
+    </section>
+  </div>
+</main>
+<script>
+(function(){
+  "use strict";
+  const CSRF_HEADER = {"X-MCP-Tunnel-CSRF": "1", "Content-Type": "application/json"};
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  async function api(method, path, body){
+    const opts = {method, credentials: "same-origin", headers: method === "GET" ? {} : CSRF_HEADER};
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    const res = await fetch(path, opts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    return data;
+  }
+
+  async function refresh(){
+    try {
+      const me = await api("GET", "/api/auth/me");
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("app-view").classList.remove("hidden");
+      document.getElementById("btn-logout").classList.remove("hidden");
+      document.getElementById("user-badge").textContent = me.username + " (" + me.sub + ")";
+      if (me.is_admin) document.getElementById("admin-link").classList.remove("hidden");
+      const ov = await api("GET", "/api/portal/overview");
+      renderAgents(ov.agents || []);
+      renderTokens(ov.tokens || []);
+      renderShares(ov.shares || []);
+    } catch (_) {
+      document.getElementById("login-view").classList.remove("hidden");
+      document.getElementById("app-view").classList.add("hidden");
+      document.getElementById("btn-logout").classList.add("hidden");
+      document.getElementById("user-badge").textContent = "";
+      try {
+        const prov = await api("GET", "/api/auth/providers");
+        if (prov && !prov.supports_password && prov.idp && prov.idp !== "none") {
+          document.getElementById("local-login-box").classList.add("hidden");
+          const ssoBox = document.getElementById("sso-box");
+          const ssoLink = document.getElementById("sso-link");
+          ssoLink.href = prov.sso_url || "/api/auth/sso";
+          ssoLink.textContent = "Sign in with " + String(prov.idp).toUpperCase();
+          ssoBox.classList.remove("hidden");
+        }
+      } catch (_ignored) {}
+    }
+  }
+
+  function renderAgents(list){
+    const el = document.getElementById("agents-container");
+    if (!list.length){ el.textContent = "No online agents owned by your account yet."; return; }
+    let h = "<table><thead><tr><th>Agent ID</th><th>AK</th><th>OS/Arch</th><th>Sub-MCP Groups</th><th>Skills</th><th>Status</th><th>Action</th></tr></thead><tbody>";
+    for (const a of list){
+      h += "<tr><td>"+esc(a.agent_id)+"</td><td><code>"+esc(a.agent_ak)+"</code></td><td>"+esc(a.os+"/"+a.arch)+"</td><td>"+esc((a.groups||[]).join(", ")||"-")+"</td><td>"+esc(a.skills_count)+"</td><td><span class='badge ok'>online</span></td><td><button class='danger' data-action='revoke-agent' data-ak='"+esc(a.agent_ak)+"'>Revoke</button></td></tr>";
+    }
+    el.innerHTML = h + "</tbody></table>";
+  }
+
+  function renderTokens(list){
+    const el = document.getElementById("tokens-container");
+    if (!list.length){ el.innerHTML = "<span class='muted'>No tokens issued.</span>"; return; }
+    let h = "<table><thead><tr><th>Label</th><th>Kind</th><th>Hint</th><th>Created</th><th>Action</th></tr></thead><tbody>";
+    for (const t of list){
+      h += "<tr><td>"+esc(t.label)+"</td><td><span class='badge'>"+esc(t.kind)+"</span></td><td><code>"+esc(t.hint)+"</code></td><td>"+esc(t.created_at)+"</td><td><button class='danger' data-action='revoke-token' data-id='"+esc(t.id)+"'>Revoke</button></td></tr>";
+    }
+    el.innerHTML = h + "</tbody></table>";
+  }
+
+  function renderShares(list){
+    const el = document.getElementById("shares-container");
+    if (!list.length){ el.innerHTML = "<span class='muted'>No active group shares.</span>"; return; }
+    let h = "<table><thead><tr><th>Agent AK</th><th>Shared With</th><th>Groups</th><th>Action</th></tr></thead><tbody>";
+    for (const s of list){
+      h += "<tr><td><code>"+esc(s.agent_ak)+"</code></td><td>"+esc(s.target_sub)+"</td><td>"+esc((s.groups||[]).join(", "))+"</td><td><button class='danger' data-action='revoke-share' data-id='"+esc(s.id)+"'>Remove</button></td></tr>";
+    }
+    el.innerHTML = h + "</tbody></table>";
+  }
+
+  document.getElementById("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById("login-err");
+    errEl.textContent = "";
+    try {
+      await api("POST", "/api/auth/login", {
+        username: document.getElementById("login-user").value.trim(),
+        password: document.getElementById("login-pass").value
+      });
+      document.getElementById("login-pass").value = "";
+      await refresh();
+    } catch (err) {
+      errEl.textContent = err.message;
+    }
+  });
+
+  document.getElementById("btn-logout").addEventListener("click", async () => {
+    await api("POST", "/api/auth/logout", {}).catch(() => {});
+    await refresh();
+  });
+
+  document.getElementById("token-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api("POST", "/api/portal/tokens", {
+        label: document.getElementById("tok-label").value.trim(),
+        kind: document.getElementById("tok-kind").value
+      });
+      const box = document.getElementById("token-created");
+      box.textContent = "Copy now (shown once): " + res.token;
+      box.classList.remove("hidden");
+      document.getElementById("tok-label").value = "";
+      await refresh();
+    } catch (err) { alert(err.message); }
+  });
+
+  document.getElementById("install-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api("POST", "/api/portal/install-code", {
+        agent_id: document.getElementById("install-agent-id").value.trim()
+      });
+      const box = document.getElementById("install-output");
+      box.textContent = res.command + "  (expires: " + res.expires_at + ")";
+      box.classList.remove("hidden");
+    } catch (err) { alert(err.message); }
+  });
+
+  document.getElementById("share-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const groups = document.getElementById("share-groups").value.split(",").map(s => s.trim()).filter(Boolean);
+    try {
+      await api("POST", "/api/portal/shares", {
+        agent_ak: document.getElementById("share-ak").value.trim(),
+        target_sub: document.getElementById("share-target").value.trim(),
+        groups
+      });
+      document.getElementById("share-groups").value = "";
+      await refresh();
+    } catch (err) { alert(err.message); }
+  });
+
+  // Strict event delegation using data-* attributes (zero inline handlers).
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const id = btn.dataset.id;
+    try {
+      if (action === "revoke-token") {
+        await api("DELETE", "/api/portal/tokens/" + encodeURIComponent(id));
+        await refresh();
+      } else if (action === "revoke-share") {
+        await api("DELETE", "/api/portal/shares/" + encodeURIComponent(id));
+        await refresh();
+      } else if (action === "revoke-agent") {
+        await api("POST", "/api/portal/agents/revoke", {agent_ak: btn.dataset.ak});
+        await refresh();
+      }
+    } catch (err) { alert(err.message); }
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>

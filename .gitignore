@@ -1,0 +1,8 @@
+bin/
+dist/
+*.exe
+*.out
+coverage.txt
+.mcp-tunnel-data/
+.DS_Store
+*.swp
