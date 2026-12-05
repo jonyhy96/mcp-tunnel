@@ -1,0 +1,283 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 540" width="1160" height="540" role="img" aria-label="MCP Tunnel Architecture">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="50%" stop-color="#0C1324"/>
+      <stop offset="100%" stop-color="#090F1E"/>
+    </linearGradient>
+
+    <radialGradient id="centerGlow" cx="46%" cy="52%" r="38%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#070B14" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="gwBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.7"/>
+    </linearGradient>
+
+    <linearGradient id="lineClient" gradientUnits="userSpaceOnUse" x1="262" y1="284" x2="352" y2="284">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+
+    <linearGradient id="lineTunnel" gradientUnits="userSpaceOnUse" x1="806" y1="296" x2="702" y2="296">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#1E293B" opacity="0.65"/>
+    </pattern>
+
+    <marker id="arrowBlueR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1,1.5 L8.5,5 L1,8.5 Z" fill="#818CF8"/>
+    </marker>
+    <marker id="arrowBlueL" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M9,1.5 L1.5,5 L9,8.5 Z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1,1.5 L8.5,5 L1,8.5 Z" fill="#34D399"/>
+    </marker>
+
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .title { font-size: 16px; font-weight: 700; fill: #F8FAFC; letter-spacing: -0.2px; }
+      .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 1.1px; }
+      .card-title { font-size: 15px; font-weight: 700; fill: #F8FAFC; }
+      .card-sub { font-size: 11.5px; fill: #94A3B8; }
+      .item-title { font-size: 12px; font-weight: 600; }
+      .item-sub { font-size: 10.5px; }
+      .text-light { fill: #E2E8F0; }
+      .text-muted { fill: #94A3B8; }
+      .chip { font-size: 10.5px; font-weight: 600; }
+      .conn-label { font-size: 10.5px; font-weight: 600; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1160" height="540" rx="18" fill="url(#bgGrad)"/>
+  <rect x="0" y="0" width="1160" height="540" rx="18" fill="url(#dotGrid)"/>
+  <rect x="0" y="0" width="1160" height="540" rx="18" fill="url(#centerGlow)"/>
+  <rect x="0.75" y="0.75" width="1158.5" height="538.5" rx="17.5" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- Top Header -->
+  <g transform="translate(32, 26)">
+    <rect x="0" y="1" width="104" height="22" rx="11" fill="#172554" stroke="#38BDF8" stroke-opacity="0.4"/>
+    <text x="52" y="15.5" text-anchor="middle" class="sans eyebrow" fill="#38BDF8">MCP TUNNEL</text>
+    <text x="118" y="17" class="sans title">Configure Once · Reach Any Device · Plug In Any Local MCP</text>
+
+    <!-- Header feature pills -->
+    <g transform="translate(744, 0)">
+      <rect x="0" y="0" width="118" height="24" rx="12" fill="#0F1D2E" stroke="#1E3A5F"/>
+      <circle cx="13" cy="12" r="3.5" fill="#34D399"/>
+      <text x="24" y="15.5" class="sans chip" fill="#CBD5E1">Zero Inbound</text>
+
+      <rect x="126" y="0" width="104" height="24" rx="12" fill="#0F1D2E" stroke="#1E3A5F"/>
+      <circle cx="139" cy="12" r="3.5" fill="#818CF8"/>
+      <text x="150" y="15.5" class="sans chip" fill="#CBD5E1">Ed25519 Auth</text>
+
+      <rect x="238" y="0" width="114" height="24" rx="12" fill="#0F1D2E" stroke="#1E3A5F"/>
+      <circle cx="251" cy="12" r="3.5" fill="#FBBF24"/>
+      <text x="262" y="15.5" class="sans chip" fill="#CBD5E1">Nested MCPs</text>
+    </g>
+  </g>
+
+  <line x1="32" y1="68" x2="1128" y2="68" stroke="#1E293B" stroke-width="1"/>
+
+  <!-- ==================== COLUMN 1: AI CLIENTS ==================== -->
+  <g transform="translate(32, 118)">
+    <rect x="0" y="0" width="224" height="332" rx="14" fill="#10182B" stroke="#1E2D4A" stroke-width="1.2"/>
+    <rect x="16" y="16" width="132" height="20" rx="10" fill="#0C233A"/>
+    <text x="82" y="29.5" text-anchor="middle" class="sans eyebrow" fill="#38BDF8">01 · CONFIGURE ONCE</text>
+
+    <text x="16" y="60" class="sans card-title">AI Clients</text>
+    <text x="16" y="77" class="sans card-sub">Point once to a single URL</text>
+
+    <!-- Client pills -->
+    <g transform="translate(16, 98)">
+      <rect x="0" y="0" width="192" height="38" rx="9" fill="#16213A" stroke="#243556"/>
+      <circle cx="18" cy="19" r="4" fill="#38BDF8"/>
+      <text x="32" y="23" class="sans item-title text-light">Claude Code</text>
+
+      <rect x="0" y="48" width="192" height="38" rx="9" fill="#16213A" stroke="#243556"/>
+      <circle cx="18" cy="67" r="4" fill="#38BDF8"/>
+      <text x="32" y="71" class="sans item-title text-light">Cursor</text>
+
+      <rect x="0" y="96" width="192" height="38" rx="9" fill="#16213A" stroke="#243556"/>
+      <circle cx="18" cy="115" r="4" fill="#38BDF8"/>
+      <text x="32" y="119" class="sans item-title text-light">Codex / Gemini CLI</text>
+
+      <rect x="0" y="144" width="192" height="38" rx="9" fill="#16213A" stroke="#243556"/>
+      <circle cx="18" cy="163" r="4" fill="#818CF8"/>
+      <text x="32" y="167" class="sans item-title text-light">Any MCP Client</text>
+    </g>
+
+    <!-- Endpoint pill -->
+    <rect x="16" y="294" width="192" height="24" rx="6" fill="#0B1222" stroke="#1E293B"/>
+    <text x="112" y="310" text-anchor="middle" class="mono item-sub" fill="#7DD3FC">https://gw.example.com/mcp</text>
+  </g>
+
+  <!-- ==================== CONNECTOR 1: CLIENTS <-> GATEWAY ==================== -->
+  <g>
+    <line x1="262" y1="284" x2="352" y2="284" stroke="url(#lineClient)" stroke-width="2.2" marker-start="url(#arrowBlueL)" marker-end="url(#arrowBlueR)"/>
+    <rect x="266" y="246" width="84" height="22" rx="6" fill="#0D192E" stroke="#233860"/>
+    <text x="308" y="260.5" text-anchor="middle" class="sans conn-label" fill="#7DD3FC">HTTPS MCP</text>
+    <text x="308" y="304" text-anchor="middle" class="sans item-sub" fill="#94A3B8">OAuth 2.1 / Bearer</text>
+  </g>
+
+  <!-- ==================== COLUMN 2: UNIFIED GATEWAY ==================== -->
+  <g transform="translate(360, 88)">
+    <rect x="0" y="0" width="336" height="416" rx="16" fill="#111A30" stroke="url(#gwBorder)" stroke-width="1.8"/>
+    <rect x="18" y="18" width="154" height="20" rx="10" fill="#1E1B4B"/>
+    <text x="95" y="31.5" text-anchor="middle" class="sans eyebrow" fill="#A5B4FC">02 · PUBLIC MCP GATEWAY</text>
+
+    <text x="18" y="62" class="sans card-title">MCP Tunnel Gateway</text>
+    <text x="18" y="79" class="sans card-sub">Single static Go binary · Zero external dependencies</text>
+
+    <!-- 2x2 Capability Cards -->
+    <g transform="translate(18, 98)">
+      <!-- Card 1 -->
+      <rect x="0" y="0" width="145" height="78" rx="10" fill="#17233E" stroke="#26375E"/>
+      <text x="12" y="22" class="sans item-title" fill="#93C5FD">Streamable HTTP</text>
+      <text x="12" y="40" class="mono item-sub text-muted">/mcp · /mcp/{ak}</text>
+      <text x="12" y="56" class="sans item-sub text-muted">MCP 2025 – 2026-07</text>
+
+      <!-- Card 2 -->
+      <rect x="155" y="0" width="145" height="78" rx="10" fill="#17233E" stroke="#26375E"/>
+      <text x="167" y="22" class="sans item-title" fill="#C4B5FD">OAuth 2.1 &amp; Policy</text>
+      <text x="167" y="40" class="sans item-sub text-muted">Ed25519 JWT · OIDC</text>
+      <text x="167" y="56" class="sans item-sub text-muted">GitHub · MRTR Gate</text>
+
+      <!-- Card 3 -->
+      <rect x="0" y="88" width="145" height="78" rx="10" fill="#17233E" stroke="#26375E"/>
+      <text x="12" y="110" class="sans item-title" fill="#FDE68A">Tool Grouping</text>
+      <text x="12" y="128" class="mono item-sub text-muted">mcp_&lt;group&gt;</text>
+      <text x="12" y="144" class="sans item-sub text-muted">80%+ token savings</text>
+
+      <!-- Card 4 -->
+      <rect x="155" y="88" width="145" height="78" rx="10" fill="#17233E" stroke="#26375E"/>
+      <text x="167" y="110" class="sans item-title" fill="#6EE7B7">Tasks &amp; Skills</text>
+      <text x="167" y="128" class="sans item-sub text-muted">Persisted MCP Tasks</text>
+      <text x="167" y="144" class="sans item-sub text-muted">SEP-2640 · W3C Trace</text>
+    </g>
+
+    <!-- Reverse WS Hub Bar -->
+    <g transform="translate(18, 282)">
+      <rect x="0" y="0" width="300" height="54" rx="10" fill="#0D2229" stroke="#1E4D45"/>
+      <circle cx="16" cy="20" r="4" fill="#34D399"/>
+      <text x="28" y="24" class="sans item-title" fill="#6EE7B7">Reverse WebSocket Hub</text>
+      <text x="286" y="24" text-anchor="end" class="mono item-sub" fill="#34D399">/agent/ws</text>
+      <text x="16" y="42" class="sans item-sub text-muted">Ed25519 challenge-response · Anti-hijack AK registry</text>
+    </g>
+
+    <!-- Embedded Web UI Bar -->
+    <g transform="translate(18, 346)">
+      <rect x="0" y="0" width="300" height="52" rx="10" fill="#141E36" stroke="#253456"/>
+      <text x="14" y="22" class="sans item-title text-light">Embedded Web Console</text>
+      <text x="286" y="22" text-anchor="end" class="mono item-sub" fill="#A5B4FC">/portal · /admin</text>
+      <text x="14" y="40" class="sans item-sub text-muted">Tokens · Group Sharing · Live Policy · Jobs · Audit</text>
+    </g>
+  </g>
+
+  <!-- ==================== CONNECTOR 2: DEVICES ==> GATEWAY (REVERSE WSS) ==================== -->
+  <g>
+    <!-- Upper curved reverse tunnel (Mac -> Gateway) -->
+    <path d="M 806 187 C 756 187, 756 262, 702 262" fill="none" stroke="url(#lineTunnel)" stroke-width="2.4" marker-end="url(#arrowGreen)"/>
+    <!-- Lower curved reverse tunnel (Linux -> Gateway) -->
+    <path d="M 806 405 C 756 405, 756 340, 702 340" fill="none" stroke="url(#lineTunnel)" stroke-width="2.4" marker-end="url(#arrowGreen)"/>
+
+    <!-- Center reverse-tunnel badge -->
+    <rect x="708" y="278" width="90" height="44" rx="8" fill="#0A1F1C" stroke="#1F5E50"/>
+    <text x="753" y="296" text-anchor="middle" class="sans conn-label" fill="#34D399">Outbound WSS</text>
+    <text x="753" y="312" text-anchor="middle" class="sans item-sub" fill="#94A3B8">Zero Inbound</text>
+  </g>
+
+  <!-- ==================== COLUMN 3: USER DEVICES ==================== -->
+  <!-- Device A: macOS / Laptop -->
+  <g transform="translate(808, 88)">
+    <rect x="0" y="0" width="320" height="198" rx="14" fill="#10182B" stroke="#1E3A3A" stroke-width="1.4"/>
+    <rect x="16" y="14" width="144" height="20" rx="10" fill="#0A2922"/>
+    <text x="88" y="27.5" text-anchor="middle" class="sans eyebrow" fill="#34D399">03 · ANY USER DEVICE</text>
+    <text x="304" y="28" text-anchor="end" class="mono item-sub" fill="#64748B">LaunchAgent</text>
+
+    <text x="16" y="54" class="sans card-title">macOS / Personal Laptop</text>
+    <text x="16" y="70" class="sans card-sub">Host Agent behind NAT · Built-in Tools:</text>
+
+    <!-- Built-in chips -->
+    <g transform="translate(16, 80)">
+      <rect x="0" y="0" width="52" height="22" rx="6" fill="#17233E" stroke="#283B63"/>
+      <text x="26" y="14.5" text-anchor="middle" class="mono chip" fill="#E2E8F0">Bash</text>
+
+      <rect x="58" y="0" width="54" height="22" rx="6" fill="#17233E" stroke="#283B63"/>
+      <text x="85" y="14.5" text-anchor="middle" class="mono chip" fill="#E2E8F0">Files</text>
+
+      <rect x="118" y="0" width="44" height="22" rx="6" fill="#17233E" stroke="#283B63"/>
+      <text x="140" y="14.5" text-anchor="middle" class="mono chip" fill="#E2E8F0">LSP</text>
+
+      <rect x="168" y="0" width="60" height="22" rx="6" fill="#17233E" stroke="#283B63"/>
+      <text x="198" y="14.5" text-anchor="middle" class="mono chip" fill="#E2E8F0">Skills</text>
+
+      <rect x="234" y="0" width="54" height="22" rx="6" fill="#17233E" stroke="#283B63"/>
+      <text x="261" y="14.5" text-anchor="middle" class="mono chip" fill="#E2E8F0">CLI</text>
+    </g>
+
+    <!-- Pluggable Nested Sub-MCPs -->
+    <g transform="translate(16, 114)">
+      <rect x="0" y="0" width="288" height="70" rx="10" fill="#1A1710" stroke="#D97706" stroke-opacity="0.7" stroke-dasharray="5 3"/>
+      <text x="12" y="20" class="sans item-title" fill="#FBBF24">Nested Sub-MCPs</text>
+      <text x="276" y="20" text-anchor="end" class="mono item-sub" fill="#D97706">mcp_servers.json</text>
+
+      <rect x="12" y="32" width="68" height="24" rx="6" fill="#2A2112" stroke="#92400E"/>
+      <text x="46" y="47.5" text-anchor="middle" class="sans chip" fill="#FDE68A">GitHub</text>
+
+      <rect x="88" y="32" width="68" height="24" rx="6" fill="#2A2112" stroke="#92400E"/>
+      <text x="122" y="47.5" text-anchor="middle" class="sans chip" fill="#FDE68A">Notion</text>
+
+      <rect x="164" y="32" width="112" height="24" rx="6" fill="#2A2112" stroke="#92400E"/>
+      <text x="220" y="47.5" text-anchor="middle" class="sans chip" fill="#FDE68A">+ stdio / HTTP</text>
+    </g>
+  </g>
+
+  <!-- Device B: Linux Server / Private VPC -->
+  <g transform="translate(808, 306)">
+    <rect x="0" y="0" width="320" height="198" rx="14" fill="#10182B" stroke="#1E3A3A" stroke-width="1.4"/>
+    <rect x="16" y="14" width="144" height="20" rx="10" fill="#0A2922"/>
+    <text x="88" y="27.5" text-anchor="middle" class="sans eyebrow" fill="#34D399">03 · PRIVATE SERVER</text>
+    <text x="304" y="28" text-anchor="end" class="mono item-sub" fill="#64748B">systemd</text>
+
+    <text x="16" y="54" class="sans card-title">Linux Server / Private VPC</text>
+    <text x="16" y="70" class="sans card-sub">Host Agent in intranet · Built-in Tools:</text>
+
+    <!-- Built-in chips -->
+    <g transform="translate(16, 80)">
+      <rect x="0" y="0" width="84" height="22" rx="6" fill="#17233E" stroke="#283B63"/>
+      <text x="42" y="14.5" text-anchor="middle" class="mono chip" fill="#E2E8F0">Async Bash</text>
+
+      <rect x="90" y="0" width="66" height="22" rx="6" fill="#17233E" stroke="#283B63"/>
+      <text x="123" y="14.5" text-anchor="middle" class="mono chip" fill="#E2E8F0">run_cli</text>
+
+      <rect x="162" y="0" width="126" height="22" rx="6" fill="#17233E" stroke="#283B63"/>
+      <text x="225" y="14.5" text-anchor="middle" class="mono chip" fill="#E2E8F0">Code Mode (UDS)</text>
+    </g>
+
+    <!-- Pluggable Nested Sub-MCPs -->
+    <g transform="translate(16, 114)">
+      <rect x="0" y="0" width="288" height="70" rx="10" fill="#1A1710" stroke="#D97706" stroke-opacity="0.7" stroke-dasharray="5 3"/>
+      <text x="12" y="20" class="sans item-title" fill="#FBBF24">Nested Sub-MCPs</text>
+      <text x="276" y="20" text-anchor="end" class="mono item-sub" fill="#D97706">hot-pluggable</text>
+
+      <rect x="12" y="32" width="84" height="24" rx="6" fill="#2A2112" stroke="#92400E"/>
+      <text x="54" y="47.5" text-anchor="middle" class="sans chip" fill="#FDE68A">Kubernetes</text>
+
+      <rect x="104" y="32" width="76" height="24" rx="6" fill="#2A2112" stroke="#92400E"/>
+      <text x="142" y="47.5" text-anchor="middle" class="sans chip" fill="#FDE68A">Postgres</text>
+
+      <rect x="188" y="32" width="88" height="24" rx="6" fill="#2A2112" stroke="#92400E"/>
+      <text x="232" y="47.5" text-anchor="middle" class="sans chip" fill="#FDE68A">Internal API</text>
+    </g>
+  </g>
+</svg>

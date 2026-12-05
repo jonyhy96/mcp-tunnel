@@ -1,6 +1,6 @@
 # MCP Tunnel — Architecture & Design Specification
 
-> Clean-Room Self-Hosted Multi-Machine MCP Control Plane + Smart Host Agent
+> Clean-Room Self-Hosted Unified MCP Reverse-Tunnel Gateway & Pluggable Host Agent
 
 ## 1. Design Goals
 

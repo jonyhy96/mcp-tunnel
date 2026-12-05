@@ -1,6 +1,6 @@
 # MCP Tunnel
 
-**自托管、多机反向隧道 MCP 统一网关与智能宿主机 Agent 平台**
+**统一 MCP 内网穿透网关与可插拔宿主机 Agent**
 
 [English](README.md) | **简体中文**
 
@@ -16,50 +16,9 @@
 
 > **一次配置 AI 客户端 → 统一公网 MCP 内网穿透网关 → 直连你的 Mac / 服务器 / 任意终端设备，并随时热插拔嵌套本地 Sub-MCP 与 Skills。**
 
-```mermaid
-flowchart LR
-    subgraph CLIENTS["1. AI 客户端（一次配置）"]
-        AI["Claude Code / Cursor\nCodex / Gemini CLI"]
-    end
-
-    subgraph GATEWAY["2. MCP Tunnel Gateway（公网统一网关）"]
-        GW["统一 MCP 入口\n/mcp  |  /mcp/{ak}\nOAuth 2.1 · 策略引擎 · 工具分组\n/portal  &  /admin"]
-    end
-
-    subgraph DEVICES["3. 你的任意终端（零入站内网穿透）"]
-        direction TB
-        subgraph MAC["macOS / 个人电脑"]
-            A1["Host Agent"]
-            S1["内置工具 & Skills\nBash · 文件 · LSP"]
-            M1["可插拔嵌套 Sub-MCP\nGitHub · Notion · 本地 HTTP"]
-            A1 --- S1
-            A1 --- M1
-        end
-        subgraph SRV["Linux 服务器 / 内网 VPC"]
-            A2["Host Agent"]
-            S2["内置工具 & Skills\nBash · run_cli · Code Mode"]
-            M2["可插拔嵌套 Sub-MCP\nK8s · Postgres · 内网 API"]
-            A2 --- S2
-            A2 --- M2
-        end
-    end
-
-    AI <-->|"HTTPS Streamable MCP\n(OAuth 2.1 / Bearer Token)"| GW
-    A1 ==>|"出站 WSS\n(Ed25519 挑战-响应)"| GW
-    A2 ==>|"出站 WSS\n(Ed25519 挑战-响应)"| GW
-
-    classDef client fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0c4a6e
-    classDef gateway fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#3b0764
-    classDef agent fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
-    classDef nested fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,stroke-dasharray:4 3,color:#78350f
-    classDef builtin fill:#f1f5f9,stroke:#64748b,stroke-width:1.5px,color:#1e293b
-
-    class AI client
-    class GW gateway
-    class A1,A2 agent
-    class S1,S2 builtin
-    class M1,M2 nested
-```
+<p align="center">
+  <img src="docs/assets/architecture-zh.svg" alt="MCP Tunnel 系统架构图" width="100%" />
+</p>
 
 **核心价值：**
 - **一次配置**：AI 客户端只需配置一个公网网关地址（`/mcp`），新增设备或本地 MCP 时无需反复修改客户端配置。

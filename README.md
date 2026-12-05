@@ -1,6 +1,6 @@
 # MCP Tunnel
 
-**Self-Hosted Multi-Machine MCP Reverse-Tunnel Gateway & Smart Host Agent**
+**Unified MCP Reverse-Tunnel Gateway & Pluggable Host Agent**
 
 **English** | [简体中文](README.zh-CN.md)
 
@@ -16,50 +16,9 @@
 
 > **Configure your AI client once → Unified Public MCP Reverse-Tunnel Gateway → Connect to any device (Mac / Linux / Server) with pluggable nested Sub-MCPs.**
 
-```mermaid
-flowchart LR
-    subgraph CLIENTS["1. AI Clients (Configure Once)"]
-        AI["Claude Code / Cursor\nCodex / Gemini CLI"]
-    end
-
-    subgraph GATEWAY["2. MCP Tunnel Gateway (Unified Public Entry)"]
-        GW["Unified MCP Gateway\n/mcp  |  /mcp/{ak}\nOAuth 2.1 · Policy · Tool Grouping\n/portal  &  /admin"]
-    end
-
-    subgraph DEVICES["3. Your Devices (Zero-Inbound Reverse Tunnel)"]
-        direction TB
-        subgraph MAC["macOS / Laptop"]
-            A1["Host Agent"]
-            S1["Built-in Tools & Skills\nBash · Files · LSP"]
-            M1["Pluggable Sub-MCPs\nGitHub · Notion · Local HTTP"]
-            A1 --- S1
-            A1 --- M1
-        end
-        subgraph SRV["Linux Server / Private VPC"]
-            A2["Host Agent"]
-            S2["Built-in Tools & Skills\nBash · run_cli · Code Mode"]
-            M2["Pluggable Sub-MCPs\nK8s · Postgres · Internal API"]
-            A2 --- S2
-            A2 --- M2
-        end
-    end
-
-    AI <-->|"HTTPS Streamable MCP\n(OAuth 2.1 / Bearer Token)"| GW
-    A1 ==>|"Outbound WSS\n(Ed25519 Auth)"| GW
-    A2 ==>|"Outbound WSS\n(Ed25519 Auth)"| GW
-
-    classDef client fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0c4a6e
-    classDef gateway fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#3b0764
-    classDef agent fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
-    classDef nested fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,stroke-dasharray:4 3,color:#78350f
-    classDef builtin fill:#f1f5f9,stroke:#64748b,stroke-width:1.5px,color:#1e293b
-
-    class AI client
-    class GW gateway
-    class A1,A2 agent
-    class S1,S2 builtin
-    class M1,M2 nested
-```
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="MCP Tunnel Architecture" width="100%" />
+</p>
 
 **Why MCP Tunnel?**
 - **Configure Once**: Point any MCP client (Claude Code, Cursor, Codex, Gemini CLI) to a single gateway URL (`/mcp`). Never reconfigure clients when adding machines or local MCP servers.
