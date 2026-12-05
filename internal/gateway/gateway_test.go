@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/policy"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent"
+	"github.com/jonyhy96/mcp-tunnel/pkg/policy"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 func mcpPost(t *testing.T, url, token, hubKey string, body map[string]any) (int, map[string]any) {

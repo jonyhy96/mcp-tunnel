@@ -1,0 +1,156 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  verify:
+    name: Pre-Release Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Run vet, race tests & E2E
+        run: |
+          go vet ./...
+          go test -race -count=1 ./...
+          make build
+          make check-install-script
+          python3 scripts/e2e_smoke.py
+
+  binaries:
+    name: Build & Publish Multi-Platform Binaries
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Resolve release version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Cross-compile static binaries & checksums
+        run: |
+          make cross VERSION="${{ steps.meta.outputs.tag }}" COMMIT="${{ steps.meta.outputs.commit }}" BUILD_DATE="${{ steps.meta.outputs.date }}"
+          cp install/agent.sh dist/agent.sh
+          ls -lh dist/
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          cat > release_notes.md <<EOF
+          ## MCP Tunnel ${TAG}
+
+          ### Out-of-the-Box Docker Image (Multi-Arch: \`linux/amd64\`, \`linux/arm64\`)
+          \`\`\`bash
+          docker pull ghcr.io/${OWNER_LOWER}/mcp-tunnel-gateway:${TAG}
+          docker pull ghcr.io/${OWNER_LOWER}/mcp-tunnel-gateway:latest
+          \`\`\`
+
+          ### One-Click Host Agent Install (macOS & Linux)
+          \`\`\`bash
+          curl -fsSL "https://github.com/${{ github.repository }}/releases/download/${TAG}/agent.sh" | bash -s -- --gateway wss://mcp.example.com/agent/ws
+          \`\`\`
+
+          ### Verification
+          All release binaries include individual \`.sha256\` files and a consolidated \`checksums.txt\`.
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/* --clobber
+          else
+            gh release create "${TAG}" dist/* \
+              --title "MCP Tunnel ${TAG}" \
+              --notes-file release_notes.md \
+              --generate-notes
+          fi
+
+  docker:
+    name: Build & Push Multi-Arch Gateway Image (GHCR)
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: docker_meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/mcp-tunnel-gateway
+          tags: |
+            type=raw,value=${{ steps.meta.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.meta.outputs.tag }}
+            type=raw,value=latest
+
+      - name: Build and push multi-arch Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.docker_meta.outputs.tags }}
+          labels: ${{ steps.docker_meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.meta.outputs.tag }}
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_DATE=${{ steps.meta.outputs.date }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

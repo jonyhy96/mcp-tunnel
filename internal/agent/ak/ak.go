@@ -10,7 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 // Identity holds a host Agent's persistent Ed25519 keypair and derived public AK.

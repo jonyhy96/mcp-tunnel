@@ -16,9 +16,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/ak"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/policy"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/ak"
+	"github.com/jonyhy96/mcp-tunnel/pkg/policy"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 const (

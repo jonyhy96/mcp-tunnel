@@ -257,11 +257,17 @@ func (s *Server) StartPortalSSO(w http.ResponseWriter, r *http.Request, returnTo
 	nonceCookie := randomBase64URL(24)
 
 	s.mu.Lock()
+	now := time.Now()
+	for k, v := range s.extStates {
+		if now.After(v.ExpiresAt) {
+			delete(s.extStates, k)
+		}
+	}
 	s.extStates[extState] = pendingExternalState{
 		IsPortalSSO: true,
 		ReturnTo:    returnTo,
 		CookieBind:  sha256Hex(nonceCookie),
-		ExpiresAt:   time.Now().Add(10 * time.Minute),
+		ExpiresAt:   now.Add(10 * time.Minute),
 	}
 	s.mu.Unlock()
 
@@ -571,7 +577,13 @@ func (s *Server) handleExternalCallback(w http.ResponseWriter, r *http.Request) 
 
 func (s *Server) redirectWithAuthCode(w http.ResponseWriter, r *http.Request, clientID, redirectURI, challenge, resource, scope, state string, id Identity) {
 	code := "ac_" + randomBase64URL(24)
+	now := time.Now()
 	s.mu.Lock()
+	for k, v := range s.authCodes {
+		if now.After(v.ExpiresAt) {
+			delete(s.authCodes, k)
+		}
+	}
 	s.authCodes[code] = authCodeEntry{
 		Code:          code,
 		ClientID:      clientID,
@@ -580,7 +592,7 @@ func (s *Server) redirectWithAuthCode(w http.ResponseWriter, r *http.Request, cl
 		Resource:      resource,
 		Scope:         scope,
 		Identity:      id,
-		ExpiresAt:     time.Now().Add(s.cfg.AuthCodeTTL),
+		ExpiresAt:     now.Add(s.cfg.AuthCodeTTL),
 	}
 	s.mu.Unlock()
 

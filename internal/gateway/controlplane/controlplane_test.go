@@ -15,13 +15,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/audit"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/extensions"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/tasks"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/mcpauth"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/audit"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/extensions"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/tasks"
+	"github.com/jonyhy96/mcp-tunnel/pkg/mcpauth"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 type mockSubMCP struct{ tools []protocol.ToolDef }

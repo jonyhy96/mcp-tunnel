@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/submcp"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/policy"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/submcp"
+	"github.com/jonyhy96/mcp-tunnel/pkg/policy"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 func TestHubKeyScrubbedFromEnv(t *testing.T) {

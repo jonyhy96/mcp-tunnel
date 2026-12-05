@@ -12,15 +12,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/install"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/audit"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/controlplane"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/extensions"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/tasks"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/mcpauth"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/policy"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/install"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/audit"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/controlplane"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/extensions"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/tasks"
+	"github.com/jonyhy96/mcp-tunnel/pkg/mcpauth"
+	"github.com/jonyhy96/mcp-tunnel/pkg/policy"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 func main() {
@@ -44,7 +44,12 @@ func main() {
 	ghClientID := flag.String("github-client-id", os.Getenv("MCP_TUNNEL_GITHUB_CLIENT_ID"), "GitHub OAuth Client ID")
 	ghClientSecret := flag.String("github-client-secret", os.Getenv("MCP_TUNNEL_GITHUB_CLIENT_SECRET"), "GitHub OAuth Client Secret")
 	adminIdentities := flag.String("admin-identities", os.Getenv("MCP_TUNNEL_ADMIN_IDENTITIES"), "Comma-separated admin emails (OIDC) or logins (GitHub)")
+	showVersion := flag.Bool("version", false, "Print version and exit")
 	flag.Parse()
+	if *showVersion {
+		log.New(os.Stdout, "", 0).Printf("mcp-tunnel-gateway %s (commit=%s built=%s)", protocol.Version, protocol.Commit, protocol.BuildDate)
+		return
+	}
 
 	logger := log.New(os.Stderr, "[gateway] ", log.LstdFlags)
 	if err := os.MkdirAll(*dataDir, 0700); err != nil {
@@ -160,7 +165,7 @@ func main() {
 	}
 
 	logger.Printf("mcp-tunnel gateway %s listening on %s (mode=%s idp=%s api_token=%s portal=%s/portal)",
-		gateway.Version, *listenAddr, *authMode, idp.Name(), protocol.RedactSecret(*apiToken), strings.TrimRight(*publicURL, "/"))
+		gateway.Version(), *listenAddr, *authMode, idp.Name(), protocol.RedactSecret(*apiToken), strings.TrimRight(*publicURL, "/"))
 
 	errCh := make(chan error, 1)
 	go func() {

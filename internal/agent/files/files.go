@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/policy"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/pkg/policy"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 // Scope carries policy path boundaries passed by Gateway per call.

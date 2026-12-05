@@ -12,13 +12,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/bash"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/lsp"
-	agentskills "github.com/mcp-tunnel/mcp-tunnel/internal/agent/skills"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/submcp"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/policy"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/bash"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/lsp"
+	agentskills "github.com/jonyhy96/mcp-tunnel/internal/agent/skills"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/submcp"
+	"github.com/jonyhy96/mcp-tunnel/pkg/policy"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 func main() {
@@ -34,7 +34,12 @@ func main() {
 	outputFilter := flag.String("output-filter", envOr("MCP_TUNNEL_OUTPUT_FILTER", "builtin"), "Output filter mode: builtin, none, or external command name (e.g. rtk)")
 	caCertPath := flag.String("ca-cert", os.Getenv("MCP_TUNNEL_CA_CERT"), "Optional PEM CA/self-signed certificate path to trust for wss:// gateway")
 	insecureTLS := flag.Bool("insecure-skip-verify", strings.EqualFold(os.Getenv("MCP_TUNNEL_INSECURE_TLS"), "true"), "Skip TLS certificate verification (dev/self-signed only; prefer --ca-cert)")
+	showVersion := flag.Bool("version", false, "Print version and exit")
 	flag.Parse()
+	if *showVersion {
+		log.New(os.Stdout, "", 0).Printf("mcp-tunnel-agent %s (commit=%s built=%s)", protocol.Version, protocol.Commit, protocol.BuildDate)
+		return
+	}
 
 	logger := log.New(os.Stderr, "[agent] ", log.LstdFlags)
 
@@ -120,7 +125,7 @@ func main() {
 	}
 
 	logger.Printf("starting mcp-tunnel agent %s (agent_id=%s ak=%s gateway=%s lsp=%v)",
-		agent.Version, ag.AgentID(), protocol.RedactSecret(ag.AK()), *gatewayWS, *enableLSP)
+		agent.Version(), ag.AgentID(), protocol.RedactSecret(ag.AK()), *gatewayWS, *enableLSP)
 
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()

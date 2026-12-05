@@ -14,17 +14,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/ak"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/bash"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/cli"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/codemode"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/files"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/lsp"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/policy"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/ak"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/bash"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/cli"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/codemode"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/files"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/lsp"
+	"github.com/jonyhy96/mcp-tunnel/pkg/policy"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
-const Version = "0.1.0"
+// Version returns the active Agent build version (overridable via -ldflags).
+func Version() string { return protocol.Version }
 
 // Config configures the host Agent daemon.
 type Config struct {
@@ -305,7 +306,7 @@ func (a *Agent) NotifyToolsUpdated() error {
 
 func (a *Agent) connectAndServe(ctx context.Context) error {
 	hdr := http.Header{}
-	hdr.Set("User-Agent", "mcp-tunnel-agent/"+Version)
+	hdr.Set("User-Agent", "mcp-tunnel-agent/"+Version())
 	if a.ownerToken != "" {
 		hdr.Set("Authorization", "Bearer "+a.ownerToken)
 	}
@@ -360,7 +361,7 @@ func (a *Agent) connectAndServe(ctx context.Context) error {
 		OS:                 runtime.GOOS,
 		Arch:               runtime.GOARCH,
 		Hostname:           host,
-		Version:            Version,
+		Version:            Version(),
 		HubKey:             a.hubKey,
 		OwnerToken:         a.ownerToken,
 		Capabilities:       caps,

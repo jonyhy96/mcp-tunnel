@@ -19,8 +19,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/files"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/files"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 const DefaultColdStartBudget = 8 * time.Second

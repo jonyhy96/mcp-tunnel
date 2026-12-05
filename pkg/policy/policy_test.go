@@ -4,7 +4,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 func TestPolicyToolAndPathScope(t *testing.T) {

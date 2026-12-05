@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/hub"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/hub"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 const (

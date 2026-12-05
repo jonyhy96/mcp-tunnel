@@ -4,13 +4,14 @@
 set -euo pipefail
 
 GATEWAY_URL="${DEFAULT_GATEWAY_URL:-${MCP_TUNNEL_GATEWAY:-wss://mcp.example.com/agent/ws}}"
-RELEASE_BASE="${DEFAULT_RELEASE_BASE:-${MCP_TUNNEL_RELEASE_BASE:-https://mcp.example.com/releases}}"
+RELEASE_BASE="${DEFAULT_RELEASE_BASE:-${MCP_TUNNEL_RELEASE_BASE:-https://github.com/jonyhy96/mcp-tunnel/releases}}"
 AGENT_ID="${DEFAULT_AGENT_ID:-${MCP_TUNNEL_AGENT_ID:-$(hostname -s 2>/dev/null || hostname)}}"
 OWNER_TOKEN="${DEFAULT_OWNER_TOKEN:-${MCP_TUNNEL_OWNER_TOKEN:-}}"
 HUB_KEY_VAL="${HUB_KEY:-}"
 VERSION="${MCP_TUNNEL_VERSION:-latest}"
 ENABLE_LSP="${MCP_TUNNEL_ENABLE_LSP:-false}"
 SKILL_DIRS="${MCP_TUNNEL_SKILL_DIRS:-}"
+CA_CERT="${MCP_TUNNEL_CA_CERT:-}"
 
 DRY_RUN=0
 UNINSTALL=0
@@ -34,6 +35,7 @@ Options:
   --version <ver>            Release version tag (default: latest)
   --enable-lsp               Enable optional LSP semantic code tools
   --skill-dirs <dirs>        Comma-separated local skill directories
+  --ca-cert <path>           Optional PEM CA / self-signed cert path for wss:// gateway
   --dry-run                  Print actions without modifying the system
   --uninstall                Stop service and remove agent binaries
   --purge                    With --uninstall, also remove ~/.mcp-tunnel-agent state & AK
@@ -50,6 +52,7 @@ while [ $# -gt 0 ]; do
     --version) VERSION="$2"; shift 2 ;;
     --enable-lsp) ENABLE_LSP="true"; shift ;;
     --skill-dirs) SKILL_DIRS="$2"; shift 2 ;;
+    --ca-cert) CA_CERT="$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
     --purge) PURGE=1; shift ;;
@@ -161,6 +164,9 @@ write_env_file() {
     if [ -n "$HUB_KEY_VAL" ]; then
       printf 'HUB_KEY=%s\n' "$HUB_KEY_VAL"
     fi
+    if [ -n "$CA_CERT" ]; then
+      printf 'MCP_TUNNEL_CA_CERT=%s\n' "$CA_CERT"
+    fi
   } > "$TMP_ENV"
   chmod 600 "$TMP_ENV"
   mv "$TMP_ENV" "$ENV_FILE"
@@ -243,7 +249,18 @@ EOF
 install_agent() {
   detect_platform
   BIN_NAME="mcp-tunnel-agent-${OS}-${ARCH}"
-  BIN_URL="${RELEASE_BASE}/${VERSION}/${BIN_NAME}"
+  case "$RELEASE_BASE" in
+    *github.com/*/releases)
+      if [ "$VERSION" = "latest" ]; then
+        BIN_URL="${RELEASE_BASE}/latest/download/${BIN_NAME}"
+      else
+        BIN_URL="${RELEASE_BASE}/download/${VERSION}/${BIN_NAME}"
+      fi
+      ;;
+    *)
+      BIN_URL="${RELEASE_BASE}/${VERSION}/${BIN_NAME}"
+      ;;
+  esac
   SHA_URL="${BIN_URL}.sha256"
 
   log "Installing mcp-tunnel-agent (${OS}/${ARCH}, version=${VERSION})"

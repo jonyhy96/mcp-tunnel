@@ -12,14 +12,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent"
-	agentskills "github.com/mcp-tunnel/mcp-tunnel/internal/agent/skills"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/audit"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/hub"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/tasks"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/policy"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent"
+	agentskills "github.com/jonyhy96/mcp-tunnel/internal/agent/skills"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/audit"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/hub"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/tasks"
+	"github.com/jonyhy96/mcp-tunnel/pkg/policy"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 func mcpPost(t *testing.T, url, token string, body map[string]any) map[string]any {

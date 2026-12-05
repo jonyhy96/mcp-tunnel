@@ -6,8 +6,8 @@ import (
 	"path"
 	"sync"
 
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
-	pkgskills "github.com/mcp-tunnel/mcp-tunnel/pkg/skills"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
+	pkgskills "github.com/jonyhy96/mcp-tunnel/pkg/skills"
 )
 
 // LocalProvider adapts pkg/skills.Manifest to the Agent's skill provider contract

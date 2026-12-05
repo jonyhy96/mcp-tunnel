@@ -15,16 +15,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/audit"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/hub"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/policy"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/audit"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/hub"
+	"github.com/jonyhy96/mcp-tunnel/pkg/policy"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
-const (
-	Version                = hub.GatewayVersion
-	DefaultProtocolVersion = "2025-11-25"
-)
+const DefaultProtocolVersion = "2025-11-25"
+
+// Version returns the active Gateway build version (overridable via -ldflags).
+func Version() string { return protocol.Version }
 
 // SupportedProtocolVersions lists all supported MCP Streamable HTTP revisions.
 var SupportedProtocolVersions = map[string]bool{
@@ -207,7 +207,7 @@ func (s *Server) registerBaseRoutes() {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"status":  "ok",
-			"version": Version,
+			"version": Version(),
 			"agents":  len(s.hub.AllAgents()),
 		})
 	})
@@ -411,8 +411,14 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 	sid := r.Header.Get("Mcp-Session-Id")
 	if req.Method == "initialize" && sid == "" {
 		sid = "sess-" + protocol.RandomHex(12)
+		now := time.Now().UTC()
 		s.mu.Lock()
-		s.sessions[sid] = time.Now().UTC()
+		for k, ts := range s.sessions {
+			if now.Sub(ts) > 24*time.Hour {
+				delete(s.sessions, k)
+			}
+		}
+		s.sessions[sid] = now
 		s.mu.Unlock()
 	}
 	if sid != "" {
@@ -507,7 +513,7 @@ func (s *Server) handleInitialize(reqCtx MCPRequestContext, params json.RawMessa
 	return map[string]any{
 		"protocolVersion": ver,
 		"capabilities":    s.ServerCapabilities(),
-		"serverInfo":      map[string]any{"name": "mcp-tunnel-gateway", "version": Version},
+		"serverInfo":      map[string]any{"name": "mcp-tunnel-gateway", "version": Version()},
 	}
 }
 

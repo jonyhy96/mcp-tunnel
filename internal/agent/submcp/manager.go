@@ -19,11 +19,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/agent/ak"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/agent/ak"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
-const clientVersion = "0.1.0"
+func clientVersion() string { return protocol.Version }
 
 // FileConfig matches ~/.mcp-tunnel-agent/mcp_servers.json.
 type FileConfig struct {
@@ -288,7 +288,7 @@ func (c *stdioClient) ensureStartedLocked(ctx context.Context) error {
 	_, err = c.rpcLocked(ctx, "initialize", map[string]any{
 		"protocolVersion": "2025-11-25",
 		"capabilities":    map[string]any{},
-		"clientInfo":      map[string]any{"name": "mcp-tunnel-agent", "version": clientVersion},
+		"clientInfo":      map[string]any{"name": "mcp-tunnel-agent", "version": clientVersion()},
 	})
 	if err != nil {
 		c.stopProcessLocked()
@@ -530,7 +530,7 @@ func (h *httpClient) DiscoverTools(ctx context.Context) ([]protocol.ToolDef, err
 	_, _ = h.rpc(ctx, "initialize", map[string]any{
 		"protocolVersion": "2025-11-25",
 		"capabilities":    map[string]any{},
-		"clientInfo":      map[string]any{"name": "mcp-tunnel-agent", "version": clientVersion},
+		"clientInfo":      map[string]any{"name": "mcp-tunnel-agent", "version": clientVersion()},
 	}, "", protocol.TraceContext{})
 
 	raw, err := h.rpc(ctx, "tools/list", map[string]any{}, "", protocol.TraceContext{})

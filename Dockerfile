@@ -1,13 +1,26 @@
 # syntax=docker/dockerfile:1
-FROM golang:1.24-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.24-alpine AS builder
+
+ARG TARGETOS=linux
+ARG TARGETARCH
+ARG VERSION=dev
+ARG COMMIT=none
+ARG BUILD_DATE=unknown
 
 WORKDIR /src
 COPY go.mod ./
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/mcp-tunnel-gateway ./cmd/gateway
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
+    -ldflags="-s -w -X github.com/jonyhy96/mcp-tunnel/pkg/protocol.Version=${VERSION} -X github.com/jonyhy96/mcp-tunnel/pkg/protocol.Commit=${COMMIT} -X github.com/jonyhy96/mcp-tunnel/pkg/protocol.BuildDate=${BUILD_DATE}" \
+    -o /out/mcp-tunnel-gateway ./cmd/gateway
 
 FROM alpine:3.20
+
+LABEL org.opencontainers.image.title="mcp-tunnel-gateway" \
+      org.opencontainers.image.description="Self-hosted multi-machine MCP reverse-tunnel gateway" \
+      org.opencontainers.image.source="https://github.com/jonyhy96/mcp-tunnel" \
+      org.opencontainers.image.licenses="MIT"
 
 RUN apk add --no-cache ca-certificates tzdata && \
     adduser -D -u 10001 mcptunnel && \

@@ -13,14 +13,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/audit"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/hub"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/tasks"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/web"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/mcpauth"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/policy"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/audit"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/hub"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/tasks"
+	"github.com/jonyhy96/mcp-tunnel/internal/web"
+	"github.com/jonyhy96/mcp-tunnel/pkg/mcpauth"
+	"github.com/jonyhy96/mcp-tunnel/pkg/policy"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 const (
@@ -376,11 +376,17 @@ func (s *Service) isSecureRequest(r *http.Request) bool {
 
 func (s *Service) issueSessionCookie(w http.ResponseWriter, r *http.Request, id mcpauth.Identity) {
 	rawCookie := "sess_" + protocol.RandomHex(24)
+	now := time.Now()
 	s.mu.Lock()
+	for k, v := range s.sessions {
+		if now.After(v.ExpiresAt) {
+			delete(s.sessions, k)
+		}
+	}
 	s.sessions[protocol.HashSecret(rawCookie)] = &portalSession{
 		ID:        protocol.RandomHex(8),
 		Identity:  id,
-		ExpiresAt: time.Now().Add(24 * time.Hour),
+		ExpiresAt: now.Add(24 * time.Hour),
 	}
 	s.mu.Unlock()
 
@@ -742,8 +748,14 @@ func (s *Service) handlePortalInstallCode(w http.ResponseWriter, r *http.Request
 	}
 
 	code := "inst_" + protocol.RandomHex(16)
-	exp := time.Now().UTC().Add(installCodeTTL)
+	now := time.Now().UTC()
+	exp := now.Add(installCodeTTL)
 	s.mu.Lock()
+	for k, v := range s.installCodes {
+		if now.After(v.ExpiresAt) {
+			delete(s.installCodes, k)
+		}
+	}
 	s.installCodes[protocol.HashSecret(code)] = &pendingInstallCode{
 		CodeHash:   protocol.HashSecret(code),
 		OwnerSub:   id.Subject,
@@ -786,10 +798,15 @@ func (s *Service) handleInstallScript(w http.ResponseWriter, r *http.Request) {
 	}
 	wsBase := strings.Replace(strings.Replace(base, "https://", "wss://", 1), "http://", "ws://", 1)
 
+	releaseBase := strings.TrimSpace(os.Getenv("MCP_TUNNEL_RELEASE_BASE"))
+	if releaseBase == "" {
+		releaseBase = "https://github.com/jonyhy96/mcp-tunnel/releases"
+	}
+
 	var injected strings.Builder
 	injected.WriteString("#!/usr/bin/env bash\n")
 	injected.WriteString(fmt.Sprintf("DEFAULT_GATEWAY_URL=%q\n", wsBase+"/agent/ws"))
-	injected.WriteString(fmt.Sprintf("DEFAULT_RELEASE_BASE=%q\n", base+"/releases"))
+	injected.WriteString(fmt.Sprintf("DEFAULT_RELEASE_BASE=%q\n", releaseBase))
 
 	if code := strings.TrimSpace(r.URL.Query().Get("code")); code != "" {
 		h := protocol.HashSecret(code)

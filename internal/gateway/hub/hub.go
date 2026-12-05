@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
-const GatewayVersion = "0.1.0"
+var GatewayVersion = protocol.Version
 
 // CallerContext describes an authenticated MCP caller.
 type CallerContext struct {
@@ -458,7 +458,7 @@ func (h *Hub) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 		ConnID:       connID,
 		OwnerSub:     ownerSub,
 		HeartbeatSec: 20,
-		GatewayVer:   GatewayVersion,
+		GatewayVer:   protocol.Version,
 	})
 	if err := conn.WriteJSON(ackFrame); err != nil {
 		h.unregister(session)

@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/audit"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/hub"
-	"github.com/mcp-tunnel/mcp-tunnel/internal/gateway/tasks"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/skills"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/audit"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/hub"
+	"github.com/jonyhy96/mcp-tunnel/internal/gateway/tasks"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/pkg/skills"
 )
 
 // Install wires SEP-2640 Skills over MCP, 2026-07-28 stateless server/discover,
@@ -99,7 +99,7 @@ func handleServerDiscover(s *gateway.Server, reqCtx gateway.MCPRequestContext) m
 	return map[string]any{
 		"protocolVersion": reqCtx.ProtocolVersion,
 		"stateless":       true,
-		"serverInfo":      map[string]any{"name": "mcp-tunnel-gateway", "version": gateway.Version},
+		"serverInfo":      map[string]any{"name": "mcp-tunnel-gateway", "version": gateway.Version()},
 		"capabilities":    s.ServerCapabilities(),
 		"endpoints": map[string]any{
 			"aggregated": []string{"/mcp", "/mcp/v3"},

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 func genKeypair(t *testing.T) (ak string, pubB64 string, priv ed25519.PrivateKey) {

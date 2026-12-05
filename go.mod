@@ -1,3 +1,3 @@
-module github.com/mcp-tunnel/mcp-tunnel
+module github.com/jonyhy96/mcp-tunnel
 
 go 1.22

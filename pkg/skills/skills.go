@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/mcp-tunnel/mcp-tunnel/pkg/protocol"
+	"github.com/jonyhy96/mcp-tunnel/pkg/protocol"
 )
 
 const (
