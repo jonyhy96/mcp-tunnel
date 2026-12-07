@@ -118,6 +118,12 @@ type pendingRPC struct {
 	ch     chan protocol.Frame
 }
 
+const (
+	defaultHeartbeatSec     = 20
+	heartbeatReadMultiplier = 3
+	defaultWSWriteTimeout   = 10 * time.Second
+)
+
 // Hub manages all active reverse WebSocket agent connections, Ed25519 challenge-response
 // authentication, persistent AK bindings/revocations, and connection-bound RPCs.
 type Hub struct {
@@ -125,6 +131,7 @@ type Hub struct {
 	resolveOwner     OwnerTokenResolver
 	checkShare       ShareChecker
 	requireAgentAuth bool
+	heartbeatSec     int
 	registryPath     string
 
 	mu       sync.RWMutex
@@ -139,11 +146,23 @@ func New(logger *log.Logger) *Hub {
 		logger = log.New(os.Stderr, "[gateway-hub] ", log.LstdFlags)
 	}
 	return &Hub{
-		logger:   logger,
-		agents:   make(map[string]*AgentSession),
-		bindings: make(map[string]*AgentBinding),
-		pending:  make(map[string]*pendingRPC),
+		logger:       logger,
+		heartbeatSec: defaultHeartbeatSec,
+		agents:       make(map[string]*AgentSession),
+		bindings:     make(map[string]*AgentBinding),
+		pending:      make(map[string]*pendingRPC),
 	}
+}
+
+// SetHeartbeatSec configures the advertised agent heartbeat interval in seconds.
+// Connections whose reads stay silent for 3x this interval are automatically dropped.
+func (h *Hub) SetHeartbeatSec(sec int) {
+	if sec <= 0 {
+		return
+	}
+	h.mu.Lock()
+	h.heartbeatSec = sec
+	h.mu.Unlock()
 }
 
 // SetRegistryDir enables persistent storage of agent public-key bindings and revocations.
@@ -277,6 +296,7 @@ func (h *Hub) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer conn.Close()
+	conn.SetWriteTimeout(defaultWSWriteTimeout)
 
 	// Step 1: Issue fresh one-time challenge nonce immediately upon WS upgrade.
 	expectedNonce := protocol.RandomHex(24)
@@ -299,7 +319,6 @@ func (h *Hub) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 		h.logger.Printf("agent ws read register failed: %v", err)
 		return
 	}
-	_ = conn.SetReadDeadline(time.Time{})
 
 	if regFrame.Type != protocol.FrameRegister {
 		h.sendRegisterReject(conn, regFrame.RequestID, "first client frame must be register")
@@ -453,11 +472,25 @@ func (h *Hub) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 		_ = old.conn.Close()
 	}
 
+	h.mu.RLock()
+	hbSec := h.heartbeatSec
+	h.mu.RUnlock()
+	if hbSec <= 0 {
+		hbSec = defaultHeartbeatSec
+	}
+	hbInterval := time.Duration(hbSec) * time.Second
+	readTimeout := heartbeatReadMultiplier * hbInterval
+	writeTimeout := defaultWSWriteTimeout
+	if hbInterval < writeTimeout {
+		writeTimeout = hbInterval
+	}
+	conn.SetWriteTimeout(writeTimeout)
+
 	ackFrame, _ := protocol.NewFrame(protocol.FrameRegisterAck, regFrame.RequestID, protocol.RegisterAckPayload{
 		Accepted:     true,
 		ConnID:       connID,
 		OwnerSub:     ownerSub,
-		HeartbeatSec: 20,
+		HeartbeatSec: hbSec,
 		GatewayVer:   protocol.Version,
 	})
 	if err := conn.WriteJSON(ackFrame); err != nil {
@@ -465,8 +498,19 @@ func (h *Hub) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.logger.Printf("agent registered (ed25519 verified): agent_id=%s ak=%s conn_id=%s owner=%s tools=%d skills=%d",
-		session.AgentID, protocol.RedactSecret(session.AgentAK), connID, ownerSub, len(reg.Tools), len(reg.SkillSummaries))
+	refreshReadDeadline := func() {
+		_ = conn.SetReadDeadline(time.Now().Add(readTimeout))
+	}
+	refreshReadDeadline()
+	conn.SetOnPing(func([]byte) {
+		refreshReadDeadline()
+	})
+	conn.SetOnPong(func([]byte) {
+		refreshReadDeadline()
+	})
+
+	h.logger.Printf("agent registered (ed25519 verified): agent_id=%s ak=%s conn_id=%s owner=%s tools=%d skills=%d hb=%ds read_timeout=%s",
+		session.AgentID, protocol.RedactSecret(session.AgentAK), connID, ownerSub, len(reg.Tools), len(reg.SkillSummaries), hbSec, readTimeout)
 
 	defer func() {
 		h.unregister(session)
@@ -479,6 +523,7 @@ func (h *Hub) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 		if err := conn.ReadJSON(&f); err != nil {
 			return
 		}
+		refreshReadDeadline()
 		h.dispatchIncoming(session, f)
 	}
 }
@@ -515,7 +560,9 @@ func (h *Hub) dispatchIncoming(session *AgentSession, f protocol.Frame) {
 		session.ActiveJobs = hb.ActiveJobs
 		session.mu.Unlock()
 		ack, _ := protocol.NewFrame(protocol.FrameHeartbeatAck, f.RequestID, nil)
-		_ = session.conn.WriteJSON(ack)
+		if err := session.conn.WriteJSON(ack); err != nil {
+			_ = session.conn.Close()
+		}
 
 	case protocol.FrameToolsUpdate:
 		var upd protocol.ToolsUpdatePayload

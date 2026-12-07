@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jonyhy96/mcp-tunnel/internal/agent/submcp"
 	"github.com/jonyhy96/mcp-tunnel/pkg/policy"
@@ -210,5 +211,121 @@ print(json.dumps({"r0": results[0]["content"][0]["text"], "r1": results[1]["cont
 	cliDeny := ag.ExecuteTool(context.Background(), protocol.ToolCallPayload{Tool: "run_cli", Arguments: map[string]any{"argv": []any{"sh", "-c", "id"}}}, tc)
 	if !cliDeny.IsError {
 		t.Fatalf("expected run_cli sh denied")
+	}
+}
+
+func TestAgentSilentDropTriggersReadTimeout(t *testing.T) {
+	holdOpen := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := protocol.Upgrade(w, r)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+
+		chal, _ := protocol.NewFrame(protocol.FrameAuthChallenge, "c1", protocol.AuthChallengePayload{
+			Nonce:     protocol.RandomHex(16),
+			Timestamp: time.Now().Unix(),
+		})
+		if err := conn.WriteJSON(chal); err != nil {
+			return
+		}
+		var reg protocol.Frame
+		if err := conn.ReadJSON(&reg); err != nil {
+			return
+		}
+		ack, _ := protocol.NewFrame(protocol.FrameRegisterAck, reg.RequestID, protocol.RegisterAckPayload{
+			Accepted:     true,
+			ConnID:       "conn-silent-test",
+			HeartbeatSec: 1, // readTimeout = 3s
+		})
+		if err := conn.WriteJSON(ack); err != nil {
+			return
+		}
+		// Simulate silent middlebox drop: keep TCP open without reading (no Pong, no HeartbeatAck, no FIN/RST).
+		<-holdOpen
+	}))
+	defer func() {
+		close(holdOpen)
+		srv.Close()
+	}()
+
+	wsURL := "ws" + strings.TrimPrefix(srv.URL, "http")
+	ag, err := New(Config{GatewayWSURL: wsURL, StateDir: t.TempDir(), AgentID: "silent-test"})
+	if err != nil {
+		t.Fatalf("agent.New: %v", err)
+	}
+	defer ag.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+
+	start := time.Now()
+	err = ag.connectAndServe(ctx)
+	elapsed := time.Since(start)
+	if err == nil {
+		t.Fatal("expected read timeout error on silent link drop")
+	}
+	if ctx.Err() != nil {
+		t.Fatalf("agent did not detect silent drop within readTimeout (elapsed=%s, err=%v)", elapsed, err)
+	}
+	if elapsed < 2*time.Second || elapsed > 5*time.Second {
+		t.Fatalf("expected timeout near 3s (3*hbSec), got %s (err=%v)", elapsed, err)
+	}
+}
+
+func TestAgentHeartbeatAckKeepsConnectionAlive(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := protocol.Upgrade(w, r)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+
+		chal, _ := protocol.NewFrame(protocol.FrameAuthChallenge, "c1", protocol.AuthChallengePayload{
+			Nonce:     protocol.RandomHex(16),
+			Timestamp: time.Now().Unix(),
+		})
+		_ = conn.WriteJSON(chal)
+		var reg protocol.Frame
+		if err := conn.ReadJSON(&reg); err != nil {
+			return
+		}
+		ack, _ := protocol.NewFrame(protocol.FrameRegisterAck, reg.RequestID, protocol.RegisterAckPayload{
+			Accepted:     true,
+			ConnID:       "conn-alive-test",
+			HeartbeatSec: 1, // readTimeout = 3s
+		})
+		_ = conn.WriteJSON(ack)
+
+		for {
+			var f protocol.Frame
+			if err := conn.ReadJSON(&f); err != nil {
+				return
+			}
+			if f.Type == protocol.FrameHeartbeat {
+				hbAck, _ := protocol.NewFrame(protocol.FrameHeartbeatAck, f.RequestID, nil)
+				_ = conn.WriteJSON(hbAck)
+			}
+		}
+	}))
+	defer srv.Close()
+
+	wsURL := "ws" + strings.TrimPrefix(srv.URL, "http")
+	ag, err := New(Config{GatewayWSURL: wsURL, StateDir: t.TempDir(), AgentID: "alive-test"})
+	if err != nil {
+		t.Fatalf("agent.New: %v", err)
+	}
+	defer ag.Close()
+
+	// Stay connected for 3.6s (> 3 * 1s readTimeout) to verify HeartbeatAck/Pong refreshes the deadline.
+	ctx, cancel := context.WithTimeout(context.Background(), 3600*time.Millisecond)
+	defer cancel()
+
+	start := time.Now()
+	_ = ag.connectAndServe(ctx)
+	elapsed := time.Since(start)
+	if ctx.Err() == nil || elapsed < 3400*time.Millisecond {
+		t.Fatalf("healthy heartbeating connection dropped prematurely after %s (ctxErr=%v)", elapsed, ctx.Err())
 	}
 }

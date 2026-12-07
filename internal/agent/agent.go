@@ -256,18 +256,31 @@ func (a *Agent) Close() error {
 	return nil
 }
 
+const (
+	defaultHeartbeatSec     = 20
+	heartbeatReadMultiplier = 3
+	defaultWSWriteTimeout   = 10 * time.Second
+)
+
 // Run connects to GatewayWSURL and maintains the tunnel with exponential backoff until ctx is cancelled.
 func (a *Agent) Run(ctx context.Context) error {
-	backoff := 500 * time.Millisecond
-	const maxBackoff = 30 * time.Second
+	const (
+		initialBackoff = 500 * time.Millisecond
+		maxBackoff     = 30 * time.Second
+	)
+	backoff := initialBackoff
 
 	for {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		attemptStart := time.Now()
 		err := a.connectAndServe(ctx)
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if time.Since(attemptStart) >= 5*time.Second {
+			backoff = initialBackoff
 		}
 		a.logger.Printf("tunnel disconnected (agent_id=%s ak=%s): %v; reconnecting in %s",
 			a.cfg.AgentID, protocol.RedactSecret(a.ak), err, backoff)
@@ -322,6 +335,7 @@ func (a *Agent) connectAndServe(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("dial gateway: %w", err)
 	}
+	conn.SetWriteTimeout(defaultWSWriteTimeout)
 	defer func() {
 		_ = conn.Close()
 		a.mu.Lock()
@@ -381,7 +395,6 @@ func (a *Agent) connectAndServe(ctx context.Context) error {
 	if err := conn.ReadJSON(&ackFrame); err != nil {
 		return fmt.Errorf("read register_ack: %w", err)
 	}
-	_ = conn.SetReadDeadline(time.Time{})
 
 	if ackFrame.Type != protocol.FrameRegisterAck {
 		return fmt.Errorf("expected register_ack, got %q", ackFrame.Type)
@@ -394,18 +407,36 @@ func (a *Agent) connectAndServe(ctx context.Context) error {
 		return fmt.Errorf("registration rejected: %s", ack.Error)
 	}
 
+	hbSec := ack.HeartbeatSec
+	if hbSec <= 0 {
+		hbSec = defaultHeartbeatSec
+	}
+	hbInterval := time.Duration(hbSec) * time.Second
+	readTimeout := heartbeatReadMultiplier * hbInterval
+	writeTimeout := defaultWSWriteTimeout
+	if hbInterval < writeTimeout {
+		writeTimeout = hbInterval
+	}
+	conn.SetWriteTimeout(writeTimeout)
+
+	refreshReadDeadline := func() {
+		_ = conn.SetReadDeadline(time.Now().Add(readTimeout))
+	}
+	refreshReadDeadline()
+	conn.SetOnPong(func([]byte) {
+		refreshReadDeadline()
+	})
+	conn.SetOnPing(func([]byte) {
+		refreshReadDeadline()
+	})
+
 	a.mu.Lock()
 	a.conn = conn
 	a.connID = ack.ConnID
 	a.mu.Unlock()
 
-	a.logger.Printf("connected to gateway (agent_id=%s ak=%s conn_id=%s)",
-		a.cfg.AgentID, protocol.RedactSecret(a.ak), ack.ConnID)
-
-	hbSec := ack.HeartbeatSec
-	if hbSec <= 0 {
-		hbSec = 20
-	}
+	a.logger.Printf("connected to gateway (agent_id=%s ak=%s conn_id=%s hb=%ds read_timeout=%s)",
+		a.cfg.AgentID, protocol.RedactSecret(a.ak), ack.ConnID, hbSec, readTimeout)
 
 	connCtx, connCancel := context.WithCancel(ctx)
 	defer connCancel()
@@ -416,20 +447,27 @@ func (a *Agent) connectAndServe(ctx context.Context) error {
 	}()
 
 	go func() {
-		ticker := time.NewTicker(time.Duration(hbSec) * time.Second)
+		ticker := time.NewTicker(hbInterval)
 		defer ticker.Stop()
 		for {
 			select {
 			case <-connCtx.Done():
 				return
 			case <-ticker.C:
-				_ = conn.Ping([]byte("hb"))
+				if err := conn.Ping([]byte("hb")); err != nil {
+					a.logger.Printf("heartbeat ping failed (agent_id=%s ak=%s): %v",
+						a.cfg.AgentID, protocol.RedactSecret(a.ak), err)
+					connCancel()
+					return
+				}
 				hb, err := protocol.NewFrame(protocol.FrameHeartbeat, protocol.RandomHex(8), protocol.HeartbeatPayload{
 					ActiveJobs: a.jobs.ActiveCount(),
 					UptimeSec:  int64(time.Since(a.startedAt).Seconds()),
 				})
 				if err == nil {
 					if err := conn.WriteJSON(hb); err != nil {
+						a.logger.Printf("heartbeat write failed (agent_id=%s ak=%s): %v",
+							a.cfg.AgentID, protocol.RedactSecret(a.ak), err)
 						connCancel()
 						return
 					}
@@ -443,6 +481,7 @@ func (a *Agent) connectAndServe(ctx context.Context) error {
 		if err := conn.ReadJSON(&f); err != nil {
 			return err
 		}
+		refreshReadDeadline()
 		switch f.Type {
 		case protocol.FrameHeartbeatAck:
 		case protocol.FrameCancel:

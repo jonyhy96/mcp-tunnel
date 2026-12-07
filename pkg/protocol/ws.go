@@ -46,13 +46,15 @@ type WSConn struct {
 	isClient bool
 	maxBytes int64
 
-	readMu  sync.Mutex
-	writeMu sync.Mutex
+	readMu       sync.Mutex
+	writeMu      sync.Mutex
+	writeTimeout time.Duration
 
 	closedMu sync.Mutex
 	closed   bool
 
-	pongMu sync.RWMutex
+	cbMu   sync.RWMutex
+	onPing func(payload []byte)
 	onPong func(payload []byte)
 }
 
@@ -76,11 +78,27 @@ func (c *WSConn) SetMaxMessageBytes(n int64) {
 	}
 }
 
+// SetOnPing registers a callback invoked whenever a Ping control frame arrives.
+func (c *WSConn) SetOnPing(fn func(payload []byte)) {
+	c.cbMu.Lock()
+	c.onPing = fn
+	c.cbMu.Unlock()
+}
+
 // SetOnPong registers a callback invoked whenever a Pong control frame arrives.
 func (c *WSConn) SetOnPong(fn func(payload []byte)) {
-	c.pongMu.Lock()
+	c.cbMu.Lock()
 	c.onPong = fn
-	c.pongMu.Unlock()
+	c.cbMu.Unlock()
+}
+
+// SetWriteTimeout configures a per-frame write deadline applied automatically on
+// every outgoing WebSocket frame (including Ping, Pong, and JSON frames).
+// Passing d <= 0 disables automatic write deadlines.
+func (c *WSConn) SetWriteTimeout(d time.Duration) {
+	c.writeMu.Lock()
+	c.writeTimeout = d
+	c.writeMu.Unlock()
 }
 
 // SetReadDeadline sets the read deadline on the underlying connection.
@@ -98,7 +116,7 @@ func (c *WSConn) RemoteAddr() net.Addr {
 	return c.conn.RemoteAddr()
 }
 
-// Close sends a WebSocket close frame and closes the underlying TCP connection.
+// Close sends a best-effort WebSocket close frame and closes the underlying TCP connection.
 func (c *WSConn) Close() error {
 	c.closedMu.Lock()
 	if c.closed {
@@ -108,7 +126,15 @@ func (c *WSConn) Close() error {
 	c.closed = true
 	c.closedMu.Unlock()
 
-	_ = c.writeFrame(OpClose, []byte{0x03, 0xe8}) // 1000 Normal Closure
+	if c.writeMu.TryLock() {
+		closeTimeout := 2 * time.Second
+		if c.writeTimeout > 0 && c.writeTimeout < closeTimeout {
+			closeTimeout = c.writeTimeout
+		}
+		_ = c.conn.SetWriteDeadline(time.Now().Add(closeTimeout))
+		_ = c.writeFrameLocked(OpClose, []byte{0x03, 0xe8}) // 1000 Normal Closure
+		c.writeMu.Unlock()
+	}
 	return c.conn.Close()
 }
 
@@ -160,12 +186,18 @@ func (c *WSConn) ReadMessage() (byte, []byte, error) {
 
 		switch op {
 		case OpPing:
+			c.cbMu.RLock()
+			fn := c.onPing
+			c.cbMu.RUnlock()
+			if fn != nil {
+				fn(payload)
+			}
 			_ = c.writeFrame(OpPong, payload)
 			continue
 		case OpPong:
-			c.pongMu.RLock()
+			c.cbMu.RLock()
 			fn := c.onPong
-			c.pongMu.RUnlock()
+			c.cbMu.RUnlock()
 			if fn != nil {
 				fn(payload)
 			}
@@ -261,6 +293,13 @@ func (c *WSConn) writeFrame(opcode byte, payload []byte) error {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
 
+	if c.writeTimeout > 0 {
+		_ = c.conn.SetWriteDeadline(time.Now().Add(c.writeTimeout))
+	}
+	return c.writeFrameLocked(opcode, payload)
+}
+
+func (c *WSConn) writeFrameLocked(opcode byte, payload []byte) error {
 	header := make([]byte, 0, 14)
 	header = append(header, 0x80|opcode) // FIN=1
 
@@ -412,7 +451,7 @@ func Dial(ctx context.Context, rawURL string, opts *DialOptions) (*WSConn, error
 	if timeout <= 0 {
 		timeout = 15 * time.Second
 	}
-	dialer := &net.Dialer{Timeout: timeout}
+	dialer := &net.Dialer{Timeout: timeout, KeepAlive: 30 * time.Second}
 
 	var conn net.Conn
 	if isTLS {

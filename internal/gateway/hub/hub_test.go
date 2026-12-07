@@ -226,3 +226,41 @@ func TestEd25519AntiHijackReplayCrossOwnerAndRevocation(t *testing.T) {
 		t.Fatal("SECURITY FAILURE: revoked agent was allowed to reconnect!")
 	}
 }
+
+func TestHubDropsSilentAgentOnReadTimeout(t *testing.T) {
+	h := New(nil)
+	h.SetHeartbeatSec(1) // readTimeout = 3s
+
+	ts := httptest.NewServer(http.HandlerFunc(h.HandleAgentWS))
+	defer ts.Close()
+	wsURL := "ws" + strings.TrimPrefix(ts.URL, "http")
+
+	ak, pub, priv := genKeypair(t)
+	conn, ack := dialAndRegister(t, wsURL, func(chal protocol.AuthChallengePayload) protocol.RegisterPayload {
+		return protocol.RegisterPayload{
+			AgentID:            "silent-agent",
+			AgentAK:            ak,
+			PublicKey:          pub,
+			ChallengeNonce:     chal.Nonce,
+			ChallengeTimestamp: chal.Timestamp,
+			ChallengeSignature: protocol.SignAgentChallenge(priv, ak, chal.Nonce, chal.Timestamp),
+		}
+	})
+	defer conn.Close()
+	if !ack.Accepted || ack.HeartbeatSec != 1 {
+		t.Fatalf("expected accepted with HeartbeatSec=1, got %+v", ack)
+	}
+	if _, ok := h.GetAgent(ak); !ok {
+		t.Fatal("expected agent registered")
+	}
+
+	// Hold TCP connection open without sending any heartbeats/pings; Hub must drop it after ~3s.
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, ok := h.GetAgent(ak); !ok {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	t.Fatal("hub failed to evict silent zombie agent within readTimeout")
+}

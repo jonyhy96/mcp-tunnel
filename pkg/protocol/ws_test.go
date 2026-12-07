@@ -3,6 +3,7 @@ package protocol
 import (
 	"bytes"
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -128,5 +129,68 @@ func TestRedactAndTraceContext(t *testing.T) {
 	}
 	if _, ok := ParseTraceParent("00-00000000000000000000000000000000-1234567890abcdef-01"); ok {
 		t.Fatal("zero trace ID should be rejected")
+	}
+}
+
+func TestWSConnWriteTimeoutAndPingCallback(t *testing.T) {
+	c1, c2 := net.Pipe()
+	defer c1.Close()
+	defer c2.Close()
+
+	ws := NewWSConn(c1, nil, true)
+	ws.SetWriteTimeout(80 * time.Millisecond)
+
+	start := time.Now()
+	err := ws.Ping([]byte("blocked"))
+	elapsed := time.Since(start)
+	if err == nil {
+		t.Fatal("expected write timeout error on unreading pipe")
+	}
+	if elapsed > time.Second {
+		t.Fatalf("write timeout took too long: %s", elapsed)
+	}
+
+	// Verify SetOnPing fires when peer sends a Ping frame.
+	sConn, clConn := net.Pipe()
+	defer sConn.Close()
+	defer clConn.Close()
+
+	serverWS := NewWSConn(sConn, nil, false)
+	clientWS := NewWSConn(clConn, nil, true)
+
+	pingCh := make(chan string, 1)
+	serverWS.SetOnPing(func(p []byte) {
+		pingCh <- string(p)
+	})
+	pongCh := make(chan string, 1)
+	clientWS.SetOnPong(func(p []byte) {
+		pongCh <- string(p)
+	})
+
+	go func() {
+		_, _, _ = serverWS.ReadMessage()
+	}()
+	go func() {
+		_, _, _ = clientWS.ReadMessage()
+	}()
+
+	if err := clientWS.Ping([]byte("hb-ping")); err != nil {
+		t.Fatalf("client ping failed: %v", err)
+	}
+	select {
+	case got := <-pingCh:
+		if got != "hb-ping" {
+			t.Fatalf("unexpected ping payload %q", got)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for server SetOnPing")
+	}
+	select {
+	case got := <-pongCh:
+		if got != "hb-ping" {
+			t.Fatalf("unexpected pong payload %q", got)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for client SetOnPong")
 	}
 }
